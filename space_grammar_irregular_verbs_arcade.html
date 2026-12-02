@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SPACE GRAMMAR | Irregular Verbs Arcade</title>
+    <!-- Tailwind CSS for responsive UI and modals -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for retro-arcade aesthetics and crisp legibility -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom arcade styles and 3D button effects */
+        :root {
+            --kahoot-red: #e21b3c;
+            --kahoot-red-dark: #b3122d;
+            --kahoot-blue: #1368ce;
+            --kahoot-blue-dark: #0e4f9e;
+            --kahoot-yellow: #d89e00;
+            --kahoot-yellow-dark: #a87b00;
+            --kahoot-green: #26890c;
+            --kahoot-green-dark: #1c6608;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050814;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .font-arcade {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Neon glow effects */
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.8), 0 0 25px rgba(34, 211, 238, 0.4);
+        }
+        .neon-text-yellow {
+            text-shadow: 0 0 10px rgba(250, 204, 21, 0.8), 0 0 25px rgba(250, 204, 21, 0.4);
+        }
+        .neon-border {
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.25), inset 0 0 15px rgba(56, 189, 248, 0.1);
+        }
+
+        /* Kahoot-inspired 3D answer buttons */
+        .kahoot-btn {
+            transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.08s ease;
+        }
+        .kahoot-btn:active:not(:disabled) {
+            transform: translateY(4px);
+        }
+        .kahoot-red {
+            background-color: var(--kahoot-red);
+            box-shadow: 0 6px 0 var(--kahoot-red-dark);
+        }
+        .kahoot-red:active:not(:disabled) { box-shadow: 0 2px 0 var(--kahoot-red-dark); }
+
+        .kahoot-blue {
+            background-color: var(--kahoot-blue);
+            box-shadow: 0 6px 0 var(--kahoot-blue-dark);
+        }
+        .kahoot-blue:active:not(:disabled) { box-shadow: 0 2px 0 var(--kahoot-blue-dark); }
+
+        .kahoot-yellow {
+            background-color: var(--kahoot-yellow);
+            box-shadow: 0 6px 0 var(--kahoot-yellow-dark);
+        }
+        .kahoot-yellow:active:not(:disabled) { box-shadow: 0 2px 0 var(--kahoot-yellow-dark); }
+
+        .kahoot-green {
+            background-color: var(--kahoot-green);
+            box-shadow: 0 6px 0 var(--kahoot-green-dark);
+        }
+        .kahoot-green:active:not(:disabled) { box-shadow: 0 2px 0 var(--kahoot-green-dark); }
+
+        /* Full-screen space canvas */
+        #gameCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            display: block;
+        }
+
+        /* Subtle CRT scanline overlay */
+        .scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.22) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* Custom scrollbar for Study Guide */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 8px;
+        }
+
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 2.5s infinite ease-in-out;
+        }
+
+        @keyframes bossFlash {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.06); }
+        }
+        .animate-boss-warning {
+            animation: bossFlash 0.6s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Subtle CRT Scanlines -->
+    <div class="fixed inset-0 scanlines z-10"></div>
+
+    <!-- BOSS WARNING BANNER -->
+    <div id="bossWarningBanner" class="hidden fixed inset-x-0 top-24 z-30 pointer-events-none flex justify-center px-4">
+        <div class="bg-rose-950/90 border-2 border-rose-500 rounded-2xl px-6 py-3 text-center shadow-[0_0_35px_rgba(244,63,94,0.8)] animate-boss-warning">
+            <div class="font-arcade font-black text-rose-400 text-lg sm:text-2xl tracking-widest">⚠️ BOSS WARNING ⚠️</div>
+            <div id="bossWarningSub" class="text-xs sm:text-sm font-extrabold text-white uppercase tracking-wider">THE GRAMMAR BOSS IS APPROACHING!</div>
+        </div>
+    </div>
+
+    <!-- NEW ROUND BANNER -->
+    <div id="newRoundBanner" class="hidden fixed inset-x-0 top-24 z-30 pointer-events-none flex justify-center px-4">
+        <div class="bg-emerald-950/95 border-2 border-emerald-400 rounded-2xl px-6 py-3 text-center shadow-[0_0_35px_rgba(52,211,153,0.8)] animate-bounce">
+            <div id="newRoundTitle" class="font-arcade font-black text-emerald-300 text-lg sm:text-2xl tracking-widest">🔄 NEW QUESTION ROUND! +1000 PTS</div>
+            <div id="newRoundSub" class="text-xs sm:text-sm font-extrabold text-white uppercase tracking-wider">ALL 25 VERB QUESTIONS SHUFFLED FOR CONTINUED PRACTICE!</div>
+        </div>
+    </div>
+
+    <!-- Top HUD (Shown during active gameplay) -->
+    <header id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-slate-950/90 via-slate-950/60 to-transparent pointer-events-none">
+        <!-- Left: Score, High Score & Streak -->
+        <div class="flex items-center gap-2 sm:gap-3 pointer-events-auto">
+            <div class="bg-slate-900/85 border border-cyan-500/40 rounded-xl px-2.5 sm:px-3 py-1.5 backdrop-blur-md">
+                <div id="hudScoreLabel" class="text-[9px] sm:text-xs uppercase tracking-wider text-cyan-300 font-bold">Score</div>
+                <div id="hudScore" class="font-arcade text-sm sm:text-xl font-black text-white">0</div>
+            </div>
+
+            <div class="bg-slate-900/85 border border-purple-500/40 rounded-xl px-2.5 sm:px-3 py-1.5 backdrop-blur-md hidden sm:block">
+                <div id="hudBestLabel" class="text-[9px] sm:text-xs uppercase tracking-wider text-purple-300 font-bold">🏆 Best</div>
+                <div id="hudHighScore" class="font-arcade text-sm sm:text-xl font-black text-purple-300">0</div>
+            </div>
+
+            <div class="bg-slate-900/85 border border-amber-500/40 rounded-xl px-2.5 sm:px-3 py-1.5 backdrop-blur-md">
+                <div id="hudStreakLabel" class="text-[9px] sm:text-xs uppercase tracking-wider text-amber-300 font-bold">Streak</div>
+                <div id="hudStreak" class="font-arcade text-sm sm:text-xl font-black text-amber-400">0x</div>
+            </div>
+        </div>
+
+        <!-- Center: Cleared Questions, Round, Difficulty & Boss/Weapon status -->
+        <div class="flex flex-col items-center">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="bg-slate-900/90 border border-indigo-500/50 rounded-full px-3 py-1 text-[11px] sm:text-sm font-extrabold tracking-wide text-indigo-200 shadow-lg">
+                    <span id="hudClearedLabel">CLEARED:</span> <span id="hudProgress" class="text-cyan-400 font-arcade">0</span>
+                    <span class="text-slate-400 text-[10px] sm:text-xs ml-1">(<span id="hudRoundLabel">Round</span> <span id="hudRound">1</span>)</span>
+                </div>
+                <div id="hudDifficultyBadge" class="bg-slate-900/90 border border-slate-600 rounded-full px-2.5 py-1 text-[10px] sm:text-xs font-arcade font-bold uppercase tracking-wider text-cyan-300">
+                    NORMAL
+                </div>
+            </div>
+
+            <!-- Boss HP Bar (Shown only during Boss Battle) -->
+            <div id="hudBossBar" class="hidden mt-1.5 bg-rose-950/90 border border-rose-500 rounded-full px-3 py-1 flex items-center gap-2 shadow-lg">
+                <span id="hudBossLabel" class="font-arcade text-[10px] sm:text-xs font-black text-rose-300">👾 GRAMMAR BOSS:</span>
+                <div id="hudBossCores" class="flex items-center gap-1 text-xs sm:text-sm">
+                    <!-- 3 cores rendered via JS -->
+                </div>
+            </div>
+
+            <div id="hudWeaponBadge" class="mt-1 text-[10px] sm:text-[11px] font-bold text-emerald-400 tracking-wider uppercase hidden">
+                ⚡ DUAL LASER ACTIVE
+            </div>
+        </div>
+
+        <!-- Right: Shields/Lives & Mute -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto">
+            <div class="bg-slate-900/85 border border-rose-500/40 rounded-xl px-2.5 sm:px-3 py-1.5 backdrop-blur-md flex items-center gap-1.5" title="Shields / Lives">
+                <span id="hudShieldLabel" class="text-xs text-rose-300 font-bold hidden md:inline mr-1">SHIELDS:</span>
+                <div id="hudLives" class="flex items-center gap-0.5 sm:gap-1 text-xs sm:text-base">
+                    <!-- Shields rendered via JS -->
+                </div>
+            </div>
+
+            <button id="btnMuteHud" onclick="toggleAudio()" class="p-2 sm:p-2.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700 rounded-xl text-cyan-300 transition cursor-pointer" title="Toggle Sound">
+                <span class="sound-icon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Touch Controls (Shown on small touchscreens during gameplay) -->
+    <div id="mobileControls" class="hidden fixed bottom-3 left-3 right-3 z-20 flex justify-between items-center pointer-events-none md:hidden">
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="btnTouchLeft" class="w-16 h-16 rounded-2xl bg-slate-900/80 border-2 border-cyan-400/50 active:bg-cyan-500/30 flex items-center justify-center text-2xl font-bold shadow-lg">◀</button>
+            <button id="btnTouchRight" class="w-16 h-16 rounded-2xl bg-slate-900/80 border-2 border-cyan-400/50 active:bg-cyan-500/30 flex items-center justify-center text-2xl font-bold shadow-lg">▶</button>
+        </div>
+        <button id="btnTouchFire" class="pointer-events-auto px-6 h-16 rounded-2xl bg-rose-600/85 border-2 border-rose-300/60 active:bg-rose-500 font-arcade font-black text-sm tracking-wider shadow-lg">
+            FIRE 🔥
+        </button>
+    </div>
+
+    <!-- ==================== 1. START SCREEN ==================== -->
+    <main id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="max-w-3xl w-full bg-slate-900/90 backdrop-blur-xl border-2 border-cyan-500/40 rounded-3xl p-5 sm:p-7 neon-border text-center relative my-auto">
+            
+            <!-- Top-right control: Mute -->
+            <div class="flex justify-end items-center gap-2 mb-2 sm:mb-0 sm:absolute sm:top-4 sm:right-4">
+                <button onclick="toggleAudio()" class="p-2 sm:p-2.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-600 rounded-xl text-cyan-300 transition cursor-pointer" title="Sound On/Off">
+                    <span class="sound-icon">🔊</span>
+                </button>
+            </div>
+
+            <!-- Badge -->
+            <div id="startBadge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-extrabold uppercase tracking-widest mb-2">
+                🇬🇧 English Arcade • Irregular Verbs
+            </div>
+
+            <!-- Title -->
+            <h1 id="startTitle" class="font-arcade text-3xl sm:text-5xl font-black tracking-tight text-white neon-text-cyan mb-2">
+                SPACE GRAMMAR
+            </h1>
+            <p id="startSubtitle" class="text-slate-300 text-xs sm:text-sm max-w-xl mx-auto mb-4">
+                Endless space shooter! Blast enemy ships, catch <span class="text-amber-400 font-bold">Knowledge Capsules</span> (gain <span class="text-cyan-300 font-bold">+1 Shield</span> per right answer!), and defeat <span class="text-rose-400 font-bold">Grammar Bosses</span> every 7th question.
+            </p>
+
+            <!-- Private High Score Card -->
+            <div class="bg-gradient-to-r from-indigo-950/90 via-purple-950/80 to-indigo-950/90 border border-purple-400/40 rounded-2xl p-3 mb-4 flex items-center justify-center gap-6 sm:gap-10 shadow-inner">
+                <div class="text-center">
+                    <div id="menuHighScoreLabel" class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-purple-300">🏆 Your High Score</div>
+                    <div id="menuHighScore" class="font-arcade text-xl sm:text-2xl font-black text-amber-300">0 pts</div>
+                </div>
+                <div class="h-8 w-px bg-purple-500/30"></div>
+                <div class="text-center">
+                    <div id="menuHighQuestionsLabel" class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-purple-300">📚 Most Verbs Cleared</div>
+                    <div id="menuHighQuestions" class="font-arcade text-xl sm:text-2xl font-black text-cyan-300">0</div>
+                </div>
+            </div>
+
+            <!-- Step 1: Choose Difficulty -->
+            <div class="mb-5 text-left">
+                <div id="diffHeaderLabel" class="text-xs font-arcade font-bold uppercase tracking-wider text-cyan-300 mb-2 text-center">
+                    1. Choose Difficulty:
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <!-- CALM -->
+                    <button id="diffCard-calm" onclick="selectDifficulty('calm')" class="diff-card rounded-2xl p-3.5 border-2 border-slate-700 bg-slate-950/75 hover:border-emerald-400/70 transition text-left cursor-pointer">
+                        <div class="flex items-center justify-between mb-1">
+                            <span id="diffCalmTitle" class="font-arcade font-black text-sm text-emerald-400">🌱 CALM</span>
+                            <span id="diffCalmTime" class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">4 shields</span>
+                        </div>
+                        <p id="diffCalmDesc" class="text-xs text-slate-300 leading-snug">
+                            Focus on grammar. Slower enemies, rare enemy fire, and <span class="text-white font-bold">4 starting shields</span>.
+                        </p>
+                    </button>
+
+                    <!-- NORMAL -->
+                    <button id="diffCard-normal" onclick="selectDifficulty('normal')" class="diff-card rounded-2xl p-3.5 border-2 border-cyan-400 bg-cyan-950/35 shadow-[0_0_15px_rgba(34,211,238,0.2)] transition text-left cursor-pointer">
+                        <div class="flex items-center justify-between mb-1">
+                            <span id="diffNormalTitle" class="font-arcade font-black text-sm text-cyan-300">🚀 NORMAL</span>
+                            <span id="diffNormalTime" class="text-[11px] font-bold bg-cyan-500/20 text-cyan-200 px-2 py-0.5 rounded-full">3 shields</span>
+                        </div>
+                        <p id="diffNormalDesc" class="text-xs text-slate-300 leading-snug">
+                            Balanced arcade pace. Medium action, standard fire, and <span class="text-white font-bold">3 starting shields</span>.
+                        </p>
+                    </button>
+
+                    <!-- VETERAN -->
+                    <button id="diffCard-veteran" onclick="selectDifficulty('veteran')" class="diff-card rounded-2xl p-3.5 border-2 border-slate-700 bg-slate-950/75 hover:border-rose-400/70 transition text-left cursor-pointer">
+                        <div class="flex items-center justify-between mb-1">
+                            <span id="diffVeteranTitle" class="font-arcade font-black text-sm text-rose-400">🔥 VETERAN</span>
+                            <span id="diffVeteranTime" class="text-[11px] font-bold bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full">1.5x pts</span>
+                        </div>
+                        <p id="diffVeteranDesc" class="text-xs text-slate-300 leading-snug">
+                            Fast enemies, intense laser fire, and <span class="text-amber-300 font-bold">1.5x score bonus</span>!
+                        </p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Start Mission & Study Guide -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="startGame()" class="animate-pulse-slow flex-1 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-arcade font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl shadow-lg shadow-cyan-500/30 transition transform hover:-translate-y-0.5 cursor-pointer">
+                    <span id="btnStartMain">▶ START MISSION</span>
+                    <span id="btnStartSub" class="block font-sans text-xs font-extrabold text-slate-900 mt-0.5">Endless arcade • +1 Shield per right answer</span>
+                </button>
+
+                <button onclick="openStudyGuide()" class="sm:w-auto inline-flex flex-col items-center justify-center bg-slate-800/95 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs sm:text-sm py-3 px-5 rounded-2xl transition cursor-pointer">
+                    <span id="btnStudyMain">📖 STUDY GUIDE & KEY</span>
+                    <span id="btnStudySub" class="text-[11px] text-cyan-300 font-normal mt-0.5">Browse all 25 irregular verbs</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== 2. KAHOOT-STYLE QUESTION MODAL ==================== -->
+    <section id="questionModal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div id="questionModalCard" class="max-w-4xl w-full bg-slate-900 border-2 border-indigo-500/50 rounded-3xl p-4 sm:p-7 shadow-2xl my-auto transition-colors">
+            
+            <!-- Boss Banner inside Question Modal (shown during boss fight) -->
+            <div id="qBossHeader" class="hidden mb-4 bg-gradient-to-r from-rose-950 via-red-900 to-rose-950 border border-rose-500/70 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">👾</span>
+                    <div>
+                        <div id="qBossTitle" class="font-arcade font-black text-xs sm:text-sm text-rose-300 tracking-wider">BOSS BATTLE: THE GRAMMAR BOSS</div>
+                        <div id="qBossSub" class="text-[11px] sm:text-xs text-rose-100">Answer <span class="font-bold underline">3 questions in a row</span> to shatter the boss's shield cores!</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-xl border border-rose-500/40">
+                    <span id="qBossCoresLabel" class="text-xs font-bold text-rose-200 mr-1">CORES LEFT:</span>
+                    <div id="qBossCoresDisplay" class="flex items-center gap-1 text-base"></div>
+                </div>
+            </div>
+
+            <!-- Top Row: Question Number & Retry Tag -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2">
+                    <span id="qBadgeNumber" class="bg-indigo-600 text-white font-arcade font-bold text-xs sm:text-sm px-3 py-1 rounded-full">
+                        QUESTION #1 • ROUND 1
+                    </span>
+                    <span id="qRetryTag" class="hidden bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                        🔁 Retry
+                    </span>
+                </div>
+                <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">No time limit</span>
+            </div>
+
+            <!-- Question Prompt -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-6 mb-5 text-center shadow-inner">
+                <h2 id="qText" class="text-lg sm:text-2xl md:text-[26px] font-extrabold text-white leading-snug">
+                    Loading question...
+                </h2>
+            </div>
+
+            <!-- 4 Kahoot Answer Buttons (positions shuffled each time!) -->
+            <div id="qOptionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                <!-- Option 0: Red Triangle -->
+                <button id="optBtn0" onclick="submitAnswer(0)" class="kahoot-btn kahoot-red rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 text-white cursor-pointer group">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 sm:w-7 sm:h-7 fill-current" viewBox="0 0 24 24"><polygon points="12,3 22,20 2,20"/></svg>
+                    </div>
+                    <span id="optText0" class="font-bold text-sm sm:text-base md:text-lg leading-tight flex-1">Option A</span>
+                    <span class="hidden lg:inline-block text-xs font-arcade bg-black/25 px-2 py-1 rounded text-white/80">1</span>
+                </button>
+
+                <!-- Option 1: Blue Diamond -->
+                <button id="optBtn1" onclick="submitAnswer(1)" class="kahoot-btn kahoot-blue rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 text-white cursor-pointer group">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 sm:w-7 sm:h-7 fill-current" viewBox="0 0 24 24"><polygon points="12,2 22,12 12,22 2,12"/></svg>
+                    </div>
+                    <span id="optText1" class="font-bold text-sm sm:text-base md:text-lg leading-tight flex-1">Option B</span>
+                    <span class="hidden lg:inline-block text-xs font-arcade bg-black/25 px-2 py-1 rounded text-white/80">2</span>
+                </button>
+
+                <!-- Option 2: Yellow Circle -->
+                <button id="optBtn2" onclick="submitAnswer(2)" class="kahoot-btn kahoot-yellow rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 text-white cursor-pointer group">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 sm:w-7 sm:h-7 fill-current" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+                    </div>
+                    <span id="optText2" class="font-bold text-sm sm:text-base md:text-lg leading-tight flex-1">Option C</span>
+                    <span class="hidden lg:inline-block text-xs font-arcade bg-black/25 px-2 py-1 rounded text-white/80">3</span>
+                </button>
+
+                <!-- Option 3: Green Square -->
+                <button id="optBtn3" onclick="submitAnswer(3)" class="kahoot-btn kahoot-green rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 text-white cursor-pointer group">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 sm:w-7 sm:h-7 fill-current" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+                    </div>
+                    <span id="optText3" class="font-bold text-sm sm:text-base md:text-lg leading-tight flex-1">Option D</span>
+                    <span class="hidden lg:inline-block text-xs font-arcade bg-black/25 px-2 py-1 rounded text-white/80">4</span>
+                </button>
+            </div>
+
+            <!-- Feedback Box after Answering -->
+            <div id="qFeedbackBox" class="hidden mt-5 rounded-2xl p-4 sm:p-5 border-2 transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div id="qFeedbackTitle" class="font-arcade font-black text-lg sm:text-xl mb-1">CORRECT! +1250 PTS • +1 SHIELD 🛡️</div>
+                        <p id="qFeedbackExplanation" class="text-sm sm:text-base text-slate-100 leading-relaxed">
+                            Explanation shown here...
+                        </p>
+                    </div>
+                    <button id="btnContinueBattle" onclick="closeQuestionAndResume()" class="shrink-0 bg-white text-slate-950 hover:bg-cyan-200 font-arcade font-black text-sm px-5 py-3 rounded-xl shadow-lg transition cursor-pointer">
+                        CONTINUE ▶
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ==================== 3. END SCREEN (GAME OVER) ==================== -->
+    <section id="endScreen" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
+        <div class="max-w-3xl w-full bg-slate-900 border-2 border-cyan-500/50 rounded-3xl p-6 sm:p-8 neon-border my-auto relative">
+            <div class="text-center mb-5 mt-2 sm:mt-0">
+                <div id="endNewRecordBadge" class="hidden inline-block px-4 py-1 rounded-full bg-amber-500/25 border border-amber-400 text-amber-300 text-xs font-arcade font-black uppercase tracking-widest mb-2 animate-bounce">
+                    🏆 NEW PERSONAL RECORD!
+                </div>
+                <div id="endBadge" class="inline-block px-4 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-extrabold uppercase tracking-widest mb-2">
+                    SHIELDS DEPLETED
+                </div>
+                <h2 id="endTitle" class="font-arcade text-3xl sm:text-4xl font-black text-white neon-text-cyan mb-2">
+                    GAME OVER
+                </h2>
+                <p id="endSubtitle" class="text-slate-300 text-sm sm:text-base">
+                    Great effort! Here is your summary on English irregular verbs:
+                </p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-center">
+                    <div id="endScoreLabel" class="text-[11px] text-slate-400 font-bold uppercase">Your Score</div>
+                    <div id="endScore" class="font-arcade text-lg sm:text-2xl font-black text-cyan-400 mt-1">0</div>
+                </div>
+                <div class="bg-slate-950/80 border border-purple-500/40 rounded-2xl p-3 text-center">
+                    <div id="endBestLabel" class="text-[11px] text-purple-300 font-bold uppercase">🏆 High Score</div>
+                    <div id="endHighScore" class="font-arcade text-lg sm:text-2xl font-black text-purple-300 mt-1">0</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-center">
+                    <div id="endClearedLabel" class="text-[11px] text-slate-400 font-bold uppercase">Verbs Cleared</div>
+                    <div id="endCompletedCount" class="font-arcade text-lg sm:text-2xl font-black text-emerald-400 mt-1">0</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-center">
+                    <div id="endStreakLabel" class="text-[11px] text-slate-400 font-bold uppercase">Best Streak</div>
+                    <div id="endMaxStreak" class="font-arcade text-lg sm:text-2xl font-black text-amber-400 mt-1">0x</div>
+                </div>
+            </div>
+
+            <!-- List of Missed Questions for Review -->
+            <div id="missedQuestionsContainer" class="mb-6">
+                <h3 id="endMissedHeading" class="font-bold text-sm sm:text-base text-amber-300 uppercase tracking-wider mb-2.5 flex items-center gap-2">
+                    <span>📌</span> Irregular verbs to review before your test:
+                </h3>
+                <div id="missedQuestionsList" class="max-h-52 overflow-y-auto space-y-2.5 pr-1">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="btnPlayAgain" onclick="returnToMenu()" class="flex-1 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-arcade font-black text-sm sm:text-base py-3.5 px-6 rounded-2xl shadow-lg transition cursor-pointer">
+                    ↻ PLAY AGAIN
+                </button>
+                <button id="btnViewAllKey" onclick="openStudyGuide()" class="flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm sm:text-base py-3.5 px-6 rounded-2xl transition cursor-pointer">
+                    📖 VIEW ALL 25 ANSWERS
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 4. STUDY GUIDE / ANSWER KEY MODAL ==================== -->
+    <section id="studyGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6">
+        <div class="max-w-4xl w-full h-[90vh] bg-slate-900 border-2 border-cyan-500/40 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+            <!-- Header -->
+            <div class="p-4 sm:p-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+                <div>
+                    <h2 id="studyModalTitle" class="font-arcade text-xl sm:text-2xl font-black text-cyan-400">STUDY GUIDE & ANSWER KEY</h2>
+                    <p id="studyModalSub" class="text-xs sm:text-sm text-slate-400">All 25 irregular verb questions with clear explanations</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btnCloseStudy" onclick="closeStudyGuide()" class="bg-slate-800 hover:bg-rose-600 text-white font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+                        ✕ Close
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Input -->
+            <div class="px-4 sm:px-6 pt-3 pb-2 bg-slate-900">
+                <input id="studySearchInput" type="text" oninput="filterStudyGuide()" placeholder="Search verbs e.g. go, went, gone, buy, past participle..." class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+            </div>
+
+            <!-- List of all 25 questions -->
+            <div id="studyGuideList" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. QUESTION DATABASE (25 ENGLISH IRREGULAR VERB QUESTIONS)
+         * ============================================================================
+         */
+        const QUESTIONS_DB = [
+            {
+                id: 1,
+                question: "Which verb form completes the sentence: \"Yesterday we _____ to the cinema.\"",
+                options: ["went", "goed", "gone", "going"],
+                explanation: "The verb 'go' conjugates as: go – went – gone. Since 'Yesterday' refers to a finished time in the past, we use the past simple: 'went'.",
+                correct: 0
+            },
+            {
+                id: 2,
+                question: "How is the verb 'buy' conjugated (base – past simple – past participle)?",
+                options: ["buy – bought – bought", "buy – buyed – buyed", "buy – brought – brought", "buy – bougt – bougt"],
+                explanation: "'Buy' conjugates as 'buy – bought – bought'. Do not confuse it with 'bring', which has an 'r' ('bring – brought – brought').",
+                correct: 0
+            },
+            {
+                id: 3,
+                question: "Fill in the correct form of 'write': \"She has _____ three books so far.\"",
+                options: ["written", "wrote", "writed", "writing"],
+                explanation: "After the auxiliary verb 'has' (present perfect), use the past participle: 'written' (note the double 't'). Base–past–participle: write – wrote – written.",
+                correct: 0
+            },
+            {
+                id: 4,
+                question: "Which verb form fits best: \"The police _____ the thief last night.\"",
+                options: ["caught", "catched", "teached", "taught"],
+                explanation: "'Catch' conjugates as 'catch – caught – caught'. 'Taught' is the past form of 'teach'.",
+                correct: 0
+            },
+            {
+                id: 5,
+                question: "How is the verb 'teach' conjugated?",
+                options: ["teach – taught – taught", "teach – teached – teached", "teach – thought – thought", "teach – caught – caught"],
+                explanation: "'Teach' conjugates as 'teach – taught – taught'. Watch out for 'think – thought – thought' and 'catch – caught – caught'.",
+                correct: 0
+            },
+            {
+                id: 6,
+                question: "Fill in the blank: \"I _____ about your idea all day yesterday.\"",
+                options: ["thought", "thinked", "taught", "thanked"],
+                explanation: "The verb 'think' conjugates as 'think – thought – thought'. In the past simple, it becomes 'thought'.",
+                correct: 0
+            },
+            {
+                id: 7,
+                question: "Which form of 'bring' should be used: \"He _____ his dog to school yesterday.\"",
+                options: ["brought", "bought", "bringed", "brang"],
+                explanation: "'Bring' conjugates as 'bring – brought – brought'. Remember the 'r' in 'bring' -> 'brought', unlike 'buy' -> 'bought'.",
+                correct: 0
+            },
+            {
+                id: 8,
+                question: "How is the verb 'drive' conjugated?",
+                options: ["drive – drove – driven", "drive – drived – drived", "drive – drove – drove", "drive – drave – driven"],
+                explanation: "'Drive' follows the i – o – i pattern: 'drive – drove – driven' (just like write – wrote – written and ride – rode – ridden).",
+                correct: 0
+            },
+            {
+                id: 9,
+                question: "Fill in the correct verb form: \"Have you ever _____ to a famous person?\"",
+                options: ["spoken", "spoke", "speaked", "spoked"],
+                explanation: "After 'Have you ever...', use the past participle. The verb 'speak' conjugates as: speak – spoke – spoken.",
+                correct: 0
+            },
+            {
+                id: 10,
+                question: "Which option is correct: \"Oops! I accidentally _____ my phone screen.\"",
+                options: ["broke", "breaked", "broken", "braked"],
+                explanation: "This describes a single completed past action without 'have/had', so we use the past simple: 'broke'. Theme: break – broke – broken.",
+                correct: 0
+            },
+            {
+                id: 11,
+                question: "How is the verb 'choose' conjugated?",
+                options: ["choose – chose – chosen", "choose – choosed – choosed", "choose – chosen – chose", "chose – choose – chosen"],
+                explanation: "The base form is spelled with double 'o' ('choose'), while the past simple ('chose') and past participle ('chosen') have a single 'o'.",
+                correct: 0
+            },
+            {
+                id: 12,
+                question: "Fill in the blank: \"Someone has _____ my bicycle!\"",
+                options: ["stolen", "stole", "stealed", "stoled"],
+                explanation: "After the auxiliary 'has', use the past participle: 'stolen'. Theme for 'steal': steal – stole – stolen.",
+                correct: 0
+            },
+            {
+                id: 13,
+                question: "Which verb form is missing: \"She _____ a deep breath and jumped into the pool.\"",
+                options: ["took", "taken", "taked", "toke"],
+                explanation: "The past simple of 'take' is 'took'. Theme: take – took – taken.",
+                correct: 0
+            },
+            {
+                id: 14,
+                question: "Fill in the right form of 'give': \"My parents _____ me a new bike for my birthday.\"",
+                options: ["gave", "given", "gived", "give"],
+                explanation: "The past simple of 'give' is 'gave'. The past participle is 'given' (e.g. 'They have given me...'). Theme: give – gave – given.",
+                correct: 0
+            },
+            {
+                id: 15,
+                question: "Which form fits the sentence: \"I haven't _____ that movie yet.\"",
+                options: ["seen", "saw", "seed", "see"],
+                explanation: "After 'haven't' (have not), use the past participle: 'seen'. Theme for 'see': see – saw – seen.",
+                correct: 0
+            },
+            {
+                id: 16,
+                question: "How is the verb 'eat' conjugated?",
+                options: ["eat – ate – eaten", "eat – eated – eated", "eat – eaten – ate", "eat – et – eaten"],
+                explanation: "'Eat' conjugates as 'eat – ate – eaten'. In the past simple ('ate'), it is often pronounced like the number 'eight' (or /et/ in British English).",
+                correct: 0
+            },
+            {
+                id: 17,
+                question: "Fill in the blank: \"Be careful! Leaves have _____ on the wet path.\"",
+                options: ["fallen", "fell", "falled", "felt"],
+                explanation: "After 'have', use the past participle of 'fall', which is 'fallen'. Theme: fall – fell – fallen. ('Felt' comes from 'feel').",
+                correct: 0
+            },
+            {
+                id: 18,
+                question: "How is the verb 'swim' conjugated?",
+                options: ["swim – swam – swum", "swim – swum – swam", "swim – swimmed – swimmed", "swim – swam – swam"],
+                explanation: "'Swim' follows the i – a – u vowel pattern: 'swim – swam – swum' (just like drink – drank – drunk and sing – sang – sung).",
+                correct: 0
+            },
+            {
+                id: 19,
+                question: "Which verb form is missing: \"He was so thirsty that he _____ two glasses of water.\"",
+                options: ["drank", "drunk", "drinked", "drinks"],
+                explanation: "In the past simple, use 'drank'. 'Drunk' is the past participle (e.g. 'He has drunk'). Theme: drink – drank – drunk.",
+                correct: 0
+            },
+            {
+                id: 20,
+                question: "Fill in the correct form of 'know': \"I have _____ Emma since we were six years old.\"",
+                options: ["known", "knew", "knowed", "knowned"],
+                explanation: "After 'have', use the past participle: 'known'. Theme for 'know': know – knew – known.",
+                correct: 0
+            },
+            {
+                id: 21,
+                question: "How is the verb 'fly' conjugated?",
+                options: ["fly – flew – flown", "fly – flied – flied", "fly – flow – flown", "fly – flew – flewn"],
+                explanation: "'Fly' conjugates as 'fly – flew – flown' (the same pattern as know – knew – known and throw – threw – thrown).",
+                correct: 0
+            },
+            {
+                id: 22,
+                question: "Which verb form fits the sentence: \"She _____ very tired after the long run.\"",
+                options: ["felt", "fell", "feeled", "fallen"],
+                explanation: "'Feel' conjugates as 'feel – felt – felt'. Do not confuse 'felt' (past of feel) with 'fell' (past of fall).",
+                correct: 0
+            },
+            {
+                id: 23,
+                question: "Fill in the blank: \"The train _____ five minutes ago, so we missed it.\"",
+                options: ["left", "leaved", "leave", "liften"],
+                explanation: "'Leave' conjugates as 'leave – left – left'. Because of 'five minutes ago', we use the past simple: 'left'.",
+                correct: 0
+            },
+            {
+                id: 24,
+                question: "How is the verb 'understand' conjugated?",
+                options: ["understand – understood – understood", "understand – understanded – understanded", "understand – understod – understoden", "understand – understood – understand"],
+                explanation: "'Understand' conjugates just like 'stand': 'understand – understood – understood' (stand – stood – stood).",
+                correct: 0
+            },
+            {
+                id: 25,
+                question: "Which verb has the SAME form in base, past simple, and past participle?",
+                options: ["put (put – put – put)", "run (run – ran – run)", "come (come – came – come)", "pay (pay – paid – paid)"],
+                explanation: "'Put' stays identical in all three forms: 'put – put – put' (like 'cut – cut – cut' and 'hit – hit – hit'). 'Run' and 'come' change vowels in the past simple ('ran', 'came').",
+                correct: 0
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 2. PRIVATE HIGH SCORE (LOCALSTORAGE)
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'space_grammar_highscore_v1';
+
+        function loadHighScore() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        score: Number(parsed.score) || 0,
+                        questions: Number(parsed.questions) || 0
+                    };
+                }
+            } catch (e) {
+                // Ignore storage restrictions
+            }
+            return { score: 0, questions: 0 };
+        }
+
+        function saveHighScoreIfBeaten(newScore, newQuestions) {
+            const current = loadHighScore();
+            let isNewRecord = false;
+            const updated = { ...current };
+
+            if (newScore > current.score) {
+                updated.score = newScore;
+                isNewRecord = true;
+            }
+            if (newQuestions > current.questions) {
+                updated.questions = newQuestions;
+            }
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+            } catch (e) {
+                // Ignore storage errors
+            }
+
+            updateHighScoreDisplays();
+            return { isNewRecord, best: updated };
+        }
+
+        function updateHighScoreDisplays() {
+            const best = loadHighScore();
+            const menuScoreEl = document.getElementById('menuHighScore');
+            const menuQEl = document.getElementById('menuHighQuestions');
+            const hudScoreEl = document.getElementById('hudHighScore');
+
+            if (menuScoreEl) menuScoreEl.textContent = `${best.score.toLocaleString('en-US')} pts`;
+            if (menuQEl) menuQEl.textContent = `${best.questions}`;
+            if (hudScoreEl) hudScoreEl.textContent = best.score.toLocaleString('en-US');
+        }
+
+        /**
+         * ============================================================================
+         * 5. WEB AUDIO SOUND ENGINE (NO EXTERNAL AUDIO FILES REQUIRED)
+         * ============================================================================
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playLaser() {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(780, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.12);
+
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.12);
+            }
+
+            playExplosion(big = false) {
+                if (this.muted) return;
+                this.init();
+                const duration = big ? 0.45 : 0.22;
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(big ? 450 : 750, this.ctx.currentTime);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(big ? 0.25 : 0.14, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start();
+            }
+
+            playCapsuleAlert() {
+                if (this.muted) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + i * 0.06);
+                    gain.gain.setValueAtTime(0.12, this.ctx.currentTime + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + i * 0.06 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + i * 0.06);
+                    osc.stop(this.ctx.currentTime + i * 0.06 + 0.25);
+                });
+            }
+
+            playCorrect() {
+                if (this.muted) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const start = this.ctx.currentTime + idx * 0.05;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.15, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.45);
+                });
+            }
+
+            playWrong() {
+                if (this.muted) return;
+                this.init();
+                const notes = [220, 174.61];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    const start = this.ctx.currentTime + idx * 0.16;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.14, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.3);
+                });
+            }
+
+            playBossAlarm() {
+                if (this.muted) return;
+                this.init();
+                for (let i = 0; i < 3; i++) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    const start = this.ctx.currentTime + i * 0.28;
+                    osc.frequency.setValueAtTime(160, start);
+                    osc.frequency.linearRampToValueAtTime(95, start + 0.24);
+                    gain.gain.setValueAtTime(0.16, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.25);
+                }
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        function toggleAudio() {
+            sound.muted = !sound.muted;
+            document.querySelectorAll('.sound-icon').forEach(el => {
+                el.textContent = sound.muted ? '🔇' : '🔊';
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 4. DIFFICULTY SETTINGS & GAME STATE
+         * ============================================================================
+         */
+        const DIFFICULTIES = {
+            calm: {
+                id: 'calm',
+                label: 'CALM',
+                badgeClass: 'bg-emerald-950/90 border-emerald-500/60 text-emerald-300',
+                enemyColsMax: 5,
+                enemyRows: 2,
+                enemySpeedMult: 0.55,
+                enemyFireRateMult: 2.3,
+                enemyBulletSpeed: 185,
+                startLives: 4,
+                scoreMult: 1.0
+            },
+            normal: {
+                id: 'normal',
+                label: 'NORMAL',
+                badgeClass: 'bg-cyan-950/90 border-cyan-500/60 text-cyan-300',
+                enemyColsMax: 7,
+                enemyRows: 2,
+                enemySpeedMult: 1.0,
+                enemyFireRateMult: 1.0,
+                enemyBulletSpeed: 265,
+                startLives: 3,
+                scoreMult: 1.0
+            },
+            veteran: {
+                id: 'veteran',
+                label: 'VETERAN',
+                badgeClass: 'bg-rose-950/90 border-rose-500/70 text-rose-300',
+                enemyColsMax: 8,
+                enemyRows: 3,
+                enemySpeedMult: 1.65,
+                enemyFireRateMult: 0.55,
+                enemyBulletSpeed: 360,
+                startLives: 3,
+                scoreMult: 1.5
+            }
+        };
+
+        let selectedDifficultyKey = 'normal';
+
+        function selectDifficulty(key) {
+            selectedDifficultyKey = key;
+            const styles = {
+                calm: 'border-emerald-400 bg-emerald-950/35 shadow-[0_0_15px_rgba(52,211,153,0.25)]',
+                normal: 'border-cyan-400 bg-cyan-950/35 shadow-[0_0_15px_rgba(34,211,238,0.25)]',
+                veteran: 'border-rose-400 bg-rose-950/35 shadow-[0_0_15px_rgba(251,113,133,0.25)]'
+            };
+
+            ['calm', 'normal', 'veteran'].forEach(k => {
+                const el = document.getElementById(`diffCard-${k}`);
+                el.className = `diff-card rounded-2xl p-3.5 border-2 transition text-left cursor-pointer ${
+                    k === key ? styles[k] : 'border-slate-700 bg-slate-950/75 hover:border-slate-500'
+                }`;
+            });
+        }
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        // Game states: 'menu', 'playing', 'question', 'gameover'
+        let gameState = 'menu';
+
+        // Stats & Score
+        let score = 0;
+        let sessionStartHighScore = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let lives = 3;
+        const maxLives = 6; // Cap raised to 6 so players can accumulate shields on right answers!
+        let doubleLaserTimer = 0;
+        let tripleLaserTimer = 0;
+
+        // Endless question queue & tracking
+        let questionQueue = [];
+        let questionRound = 1;
+        let completedQuestionsCount = 0;
+        let currentQuestionObj = null;
+        let currentShuffledOptions = []; // [{ origIndex, isCorrect }, ...]
+        let missedQuestionsMap = {}; // questionId -> questionObj
+
+        // Boss state ("Grammar Boss" every 7th cleared question)
+        let boss = null;
+        let isBossEncounter = false;
+        let bossHp = 3;
+        let bossHitFlash = 0;
+        let bossWarningTimeout = null;
+        let newRoundTimeout = null;
+
+        // Question state
+        let questionAnswered = false;
+
+        // Arcade objects
+        let stars = [];
+        let player = {
+            x: width / 2,
+            y: height - 85,
+            w: 48,
+            h: 52,
+            speed: 480,
+            shootCooldown: 0,
+            invulnerable: 0
+        };
+        let bullets = [];
+        let enemyBullets = [];
+        let enemies = [];
+        let ufo = null; // Knowledge Capsule!
+        let particles = [];
+        let floatingTexts = [];
+
+        // Wave and capsule spawn pacing
+        let waveNumber = 1;
+        let enemiesDefeatedSinceQuestion = 0;
+        let timeSinceLastQuestion = 0;
+        const KILLS_FOR_CAPSULE = 13;
+
+        // Input
+        const keys = { left: false, right: false, fire: false };
+        let pointerX = null;
+        let isPointerDown = false;
+
+        /**
+         * ============================================================================
+         * 7. RESPONSIVE CANVAS & STARFIELD
+         * ============================================================================
+         */
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+
+            player.y = height - (width < 768 ? 110 : 75);
+            player.x = Math.max(30, Math.min(width - 30, player.x));
+        }
+
+        function initStars() {
+            stars = [];
+            const count = Math.min(140, Math.floor((width * height) / 9000));
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 2.2 + 0.5,
+                    speed: Math.random() * 65 + 15,
+                    alpha: Math.random() * 0.7 + 0.3,
+                    color: Math.random() > 0.85 ? '#38bdf8' : (Math.random() > 0.9 ? '#facc15' : '#ffffff')
+                });
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initStars();
+        });
+
+        /**
+         * ============================================================================
+         * 8. START GAME, ENDLESS QUESTION DECK & ARCADE WAVES
+         * ============================================================================
+         */
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function refillQuestionDeck(isNewRoundBonus = false) {
+            const freshDeck = shuffleArray(QUESTIONS_DB).map(q => ({ ...q, isRetry: false }));
+            questionQueue.push(...freshDeck);
+
+            if (isNewRoundBonus) {
+                questionRound++;
+                const bonus = Math.round(1000 * DIFFICULTIES[selectedDifficultyKey].scoreMult);
+                score += bonus;
+                saveHighScoreIfBeaten(score, completedQuestionsCount);
+                sound.playCapsuleAlert();
+
+                const banner = document.getElementById('newRoundBanner');
+                banner.classList.remove('hidden');
+                clearTimeout(newRoundTimeout);
+                newRoundTimeout = setTimeout(() => {
+                    banner.classList.add('hidden');
+                }, 3800);
+            }
+        }
+
+        function startGame() {
+            sound.init();
+            const diff = DIFFICULTIES[selectedDifficultyKey];
+
+            // Initialize endless question queue
+            questionQueue = [];
+            questionRound = 1;
+            completedQuestionsCount = 0;
+            missedQuestionsMap = {};
+            refillQuestionDeck(false);
+
+            // Reset arcade stats based on selected difficulty
+            score = 0;
+            sessionStartHighScore = loadHighScore().score;
+            streak = 0;
+            maxStreak = 0;
+            lives = diff.startLives;
+            doubleLaserTimer = 0;
+            tripleLaserTimer = 0;
+            waveNumber = 1;
+            bullets = [];
+            enemyBullets = [];
+            particles = [];
+            floatingTexts = [];
+            ufo = null;
+            boss = null;
+            isBossEncounter = false;
+            bossHp = 3;
+
+            player.x = width / 2;
+            player.y = height - (width < 768 ? 110 : 75);
+            player.invulnerable = 1.5;
+
+            // Show HUD, hide menus
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('questionModal').classList.add('hidden');
+            document.getElementById('bossWarningBanner').classList.add('hidden');
+            document.getElementById('newRoundBanner').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('mobileControls').classList.remove('hidden');
+
+            // Update difficulty badge in HUD
+            const diffBadge = document.getElementById('hudDifficultyBadge');
+            diffBadge.textContent = diff.label;
+            diffBadge.className = `border rounded-full px-2.5 py-1 text-[10px] sm:text-xs font-arcade font-bold uppercase tracking-wider ${diff.badgeClass}`;
+
+            updateHUD();
+            spawnWave();
+            gameState = 'playing';
+        }
+
+        function returnToMenu() {
+            gameState = 'menu';
+            clearTimeout(bossWarningTimeout);
+            clearTimeout(newRoundTimeout);
+            updateHighScoreDisplays();
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('mobileControls').classList.add('hidden');
+            document.getElementById('bossWarningBanner').classList.add('hidden');
+            document.getElementById('newRoundBanner').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        // Boss triggers every 7th cleared question (before questions 7, 14, 21, 28, etc.)
+        function shouldTriggerBossNow() {
+            const nextQuestionNumber = completedQuestionsCount + 1;
+            return nextQuestionNumber % 7 === 0;
+        }
+
+        function spawnWave() {
+            enemies = [];
+
+            if (shouldTriggerBossNow() && enemiesDefeatedSinceQuestion >= KILLS_FOR_CAPSULE) {
+                spawnGrammarBoss();
+                return;
+            }
+
+            const diff = DIFFICULTIES[selectedDifficultyKey];
+            const extraCols = Math.min(2, Math.floor((waveNumber - 1) / 3));
+            const cols = Math.min(diff.enemyColsMax + extraCols, Math.max(4, Math.floor(width / 98)));
+            const rows = Math.min(4, diff.enemyRows + Math.floor((waveNumber - 1) / 4));
+            const spacingX = Math.min(90, (width - 75) / cols);
+            const startX = (width - (cols - 1) * spacingX) / 2;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    enemies.push({
+                        x: startX + c * spacingX,
+                        y: 92 + r * 54,
+                        w: 40,
+                        h: 34,
+                        baseX: startX + c * spacingX,
+                        phase: c * 0.5 + r,
+                        hp: 1,
+                        type: r === 0 ? 'scout' : 'drone',
+                        shootTimer: (Math.random() * 4.2 + 2.2) * diff.enemyFireRateMult
+                    });
+                }
+            }
+        }
+
+        function spawnGrammarBoss() {
+            if (boss) return;
+            if (questionQueue.length < 3) {
+                refillQuestionDeck(true);
+            }
+
+            ufo = null;
+            enemies = [];
+            isBossEncounter = true;
+            bossHp = 3;
+
+            const bossW = Math.min(230, width * 0.55);
+            boss = {
+                x: width / 2,
+                y: -90,
+                targetY: 135,
+                w: bossW,
+                h: 76,
+                vx: 115 * DIFFICULTIES[selectedDifficultyKey].enemySpeedMult,
+                shieldHp: 6,
+                maxShieldHp: 6,
+                shootTimer: 1.6,
+                pulse: 0
+            };
+
+            sound.playBossAlarm();
+            const banner = document.getElementById('bossWarningBanner');
+            banner.classList.remove('hidden');
+            clearTimeout(bossWarningTimeout);
+            bossWarningTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 3200);
+
+            updateHUD();
+        }
+
+        function spawnKnowledgeUFO() {
+            if (ufo || boss) return;
+            if (shouldTriggerBossNow()) {
+                spawnGrammarBoss();
+                return;
+            }
+            const fromLeft = Math.random() > 0.5;
+            const speedMult = DIFFICULTIES[selectedDifficultyKey].enemySpeedMult;
+            ufo = {
+                x: fromLeft ? -45 : width + 45,
+                y: 68,
+                w: 58,
+                h: 30,
+                vx: (fromLeft ? 1 : -1) * Math.min(235, Math.max(125, width * 0.16 * speedMult)),
+                pulse: 0
+            };
+            sound.playCapsuleAlert();
+            addFloatingText(width / 2, 135, "🛸 KNOWLEDGE CAPSULE! SHOOT IT!", "#facc15");
+        }
+
+        /**
+         * ============================================================================
+         * 7. KAHOOT QUESTION SYSTEM (+1 SHIELD ON EVERY RIGHT ANSWER, NO TIMER)
+         * ============================================================================
+         */
+        function triggerNextQuestion() {
+            if (questionQueue.length === 0) {
+                refillQuestionDeck(true);
+            }
+
+            gameState = 'question';
+            questionAnswered = false;
+            currentQuestionObj = questionQueue.shift();
+
+            enemyBullets = [];
+            ufo = null;
+
+            const currentNum = completedQuestionsCount + 1;
+            document.getElementById('qBadgeNumber').textContent = `QUESTION #${currentNum} • ROUND ${questionRound}`;
+            
+            const modalCard = document.getElementById('questionModalCard');
+            const bossHeader = document.getElementById('qBossHeader');
+
+            if (isBossEncounter) {
+                modalCard.classList.remove('border-indigo-500/50');
+                modalCard.classList.add('border-rose-500');
+                bossHeader.classList.remove('hidden');
+                updateBossCoresUI();
+            } else {
+                modalCard.classList.remove('border-rose-500');
+                modalCard.classList.add('border-indigo-500/50');
+                bossHeader.classList.add('hidden');
+            }
+
+            const retryTag = document.getElementById('qRetryTag');
+            if (currentQuestionObj.isRetry) {
+                retryTag.classList.remove('hidden');
+            } else {
+                retryTag.classList.add('hidden');
+            }
+
+            document.getElementById('qText').textContent = currentQuestionObj.question;
+
+            // Shuffle option colors/positions each time the question appears
+            const indexedOptions = [0, 1, 2, 3].map(idx => ({
+                origIndex: idx,
+                isCorrect: idx === currentQuestionObj.correct
+            }));
+            currentShuffledOptions = shuffleArray(indexedOptions);
+
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`optBtn${i}`);
+                const txt = document.getElementById(`optText${i}`);
+                const origIdx = currentShuffledOptions[i].origIndex;
+                txt.textContent = currentQuestionObj.options[origIdx];
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.classList.remove('ring-4', 'ring-white', 'ring-emerald-300', 'scale-[1.02]');
+            }
+
+            const fbBox = document.getElementById('qFeedbackBox');
+            fbBox.classList.add('hidden');
+
+            document.getElementById('questionModal').classList.remove('hidden');
+        }
+
+        function updateBossCoresUI() {
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < bossHp) {
+                    html += `<span class="drop-shadow-[0_0_8px_rgba(244,63,94,0.9)]">🔮</span>`;
+                } else {
+                    html += `<span class="opacity-30 grayscale">💥</span>`;
+                }
+            }
+            document.getElementById('qBossCoresDisplay').innerHTML = html;
+            const hudCores = document.getElementById('hudBossCores');
+            if (hudCores) hudCores.innerHTML = html;
+        }
+
+        function submitAnswer(selectedIndex) {
+            if (questionAnswered || gameState !== 'question') return;
+            questionAnswered = true;
+
+            const diff = DIFFICULTIES[selectedDifficultyKey];
+            const isCorrect = selectedIndex >= 0 && currentShuffledOptions[selectedIndex] && currentShuffledOptions[selectedIndex].isCorrect;
+            const fbBox = document.getElementById('qFeedbackBox');
+            const fbTitle = document.getElementById('qFeedbackTitle');
+            const fbExp = document.getElementById('qFeedbackExplanation');
+            const continueBtn = document.getElementById('btnContinueBattle');
+
+            // Highlight correct button visually
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`optBtn${i}`);
+                btn.disabled = true;
+                if (currentShuffledOptions[i].isCorrect) {
+                    btn.classList.add('ring-4', 'ring-white', 'scale-[1.02]');
+                    btn.style.opacity = '1';
+                } else if (i === selectedIndex) {
+                    btn.style.opacity = '0.75';
+                } else {
+                    btn.style.opacity = '0.35';
+                }
+            }
+
+            if (isCorrect) {
+                sound.playCorrect();
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+
+                const streakBonus = Math.min(500, (streak - 1) * 100);
+                const earned = Math.round((1000 + streakBonus) * diff.scoreMult);
+                score += earned;
+                completedQuestionsCount++;
+
+                // Upgrade ship weapons & GRANT +1 SHIELD on every correct answer
+                doubleLaserTimer = 20;
+                let shieldGained = false;
+                if (lives < maxLives) {
+                    lives++;
+                    shieldGained = true;
+                }
+
+                saveHighScoreIfBeaten(score, completedQuestionsCount);
+
+                if (isBossEncounter) {
+                    bossHp--;
+                    sound.playExplosion(true);
+                    updateBossCoresUI();
+
+                    if (bossHp <= 0) {
+                        const bossBonus = Math.round(2500 * diff.scoreMult);
+                        score += bossBonus;
+                        tripleLaserTimer = 28;
+                        saveHighScoreIfBeaten(score, completedQuestionsCount);
+
+                        fbBox.className = "mt-5 rounded-2xl p-4 sm:p-5 border-2 bg-amber-950/90 border-amber-400 transition-all";
+                        fbTitle.className = "font-arcade font-black text-lg sm:text-xl mb-1 text-amber-300";
+                        fbTitle.textContent = `💥 GRAMMAR BOSS DEFEATED! +${earned + bossBonus} PTS!`;
+                        fbExp.textContent = `${currentQuestionObj.explanation} (REWARD: +1 SHIELD 🛡️ & TRIPLE LASER!)`;
+                        continueBtn.textContent = "BLAST BOSS ▶";
+                    } else {
+                        fbBox.className = "mt-5 rounded-2xl p-4 sm:p-5 border-2 bg-emerald-950/90 border-emerald-400 transition-all";
+                        fbTitle.className = "font-arcade font-black text-lg sm:text-xl mb-1 text-emerald-300";
+                        fbTitle.textContent = `💥 SHIELD CORE SHATTERED! (${bossHp} left) +${earned} PTS${shieldGained ? ' • +1 SHIELD! 🛡️' : ''}`;
+                        fbExp.textContent = currentQuestionObj.explanation;
+                        continueBtn.textContent = "NEXT BOSS QUESTION ▶";
+                    }
+                } else {
+                    fbBox.className = "mt-5 rounded-2xl p-4 sm:p-5 border-2 bg-emerald-950/90 border-emerald-400 transition-all";
+                    fbTitle.className = "font-arcade font-black text-lg sm:text-xl mb-1 text-emerald-300";
+                    fbTitle.textContent = `✓ CORRECT! +${earned} PTS${streak >= 2 ? ` (${streak}x STREAK!)` : ''}${shieldGained ? ' • +1 SHIELD! 🛡️' : ' • MAX SHIELDS! 🛡️'}`;
+                    fbExp.textContent = currentQuestionObj.explanation;
+                    continueBtn.textContent = "CONTINUE ▶";
+                }
+            } else {
+                sound.playWrong();
+                streak = 0;
+
+                missedQuestionsMap[currentQuestionObj.id] = currentQuestionObj;
+                if (isBossEncounter) {
+                    bossHp = 3;
+                    updateBossCoresUI();
+                    questionQueue.splice(Math.min(questionQueue.length, 1), 0, { ...currentQuestionObj, isRetry: true });
+
+                    fbBox.className = "mt-5 rounded-2xl p-4 sm:p-5 border-2 bg-rose-950/90 border-rose-400 transition-all";
+                    fbTitle.className = "font-arcade font-black text-lg sm:text-xl mb-1 text-rose-300";
+                    fbTitle.textContent = "✕ THE BOSS RESTORED ITS SHIELD! (3 right in a row required)";
+                    fbExp.textContent = currentQuestionObj.explanation;
+                    continueBtn.textContent = "TRY AGAIN ▶";
+                } else {
+                    const insertPos = Math.min(questionQueue.length, 3);
+                    questionQueue.splice(insertPos, 0, { ...currentQuestionObj, isRetry: true });
+
+                    fbBox.className = "mt-5 rounded-2xl p-4 sm:p-5 border-2 bg-rose-950/90 border-rose-400 transition-all";
+                    fbTitle.className = "font-arcade font-black text-lg sm:text-xl mb-1 text-rose-300";
+                    fbTitle.textContent = "✕ NOT QUITE! (Question will return later)";
+                    fbExp.textContent = currentQuestionObj.explanation;
+                    continueBtn.textContent = "CONTINUE ▶";
+                }
+            }
+
+            fbBox.classList.remove('hidden');
+            updateHUD();
+        }
+
+        function closeQuestionAndResume() {
+            if (questionQueue.length === 0) {
+                refillQuestionDeck(true);
+                updateHUD();
+            }
+
+            if (isBossEncounter && bossHp > 0) {
+                triggerNextQuestion();
+                return;
+            }
+
+            document.getElementById('questionModal').classList.add('hidden');
+            
+            if (isBossEncounter && bossHp <= 0) {
+                if (boss) {
+                    createExplosion(boss.x, boss.y, '#facc15', 55);
+                    createExplosion(boss.x - 45, boss.y + 10, '#f43f5e', 35);
+                    createExplosion(boss.x + 45, boss.y + 10, '#38bdf8', 35);
+                    addFloatingText(boss.x, boss.y, "💥 GRAMMAR BOSS DEFEATED! 💥", "#facc15");
+                }
+                boss = null;
+                isBossEncounter = false;
+                updateHUD();
+            }
+
+            enemiesDefeatedSinceQuestion = 0;
+            timeSinceLastQuestion = 0;
+            player.invulnerable = 2.0;
+
+            if (enemies.length === 0) {
+                waveNumber++;
+                spawnWave();
+            }
+
+            gameState = 'playing';
+        }
+
+        /**
+         * ============================================================================
+         * 8. END SCREEN (GAME OVER) & STUDY GUIDE
+         * ============================================================================
+         */
+        function renderMissedQuestionsOnEndScreen() {
+            const missedContainer = document.getElementById('missedQuestionsContainer');
+            const missedArr = Object.values(missedQuestionsMap);
+
+            if (missedArr.length === 0) {
+                missedContainer.innerHTML = `
+                    <div class="bg-emerald-500/15 border border-emerald-400/40 rounded-2xl p-4 text-center text-emerald-200 font-bold text-sm">
+                        🌟 Zero mistakes on the verb questions this run! Outstanding work!
+                    </div>
+                `;
+            } else {
+                missedContainer.innerHTML = `
+                    <h3 id="endMissedHeading" class="font-bold text-sm sm:text-base text-amber-300 uppercase tracking-wider mb-2.5 flex items-center gap-2">
+                        <span>📌</span> Irregular verbs to review before your test:
+                    </h3>
+                    <div id="missedQuestionsList" class="max-h-52 overflow-y-auto space-y-2.5 pr-1">
+                        ${missedArr.map(q => `
+                            <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3.5 text-left">
+                                <div class="font-bold text-white text-sm mb-1">${q.id}. ${q.question}</div>
+                                <div class="text-xs text-emerald-400 font-bold mb-1">✓ Correct answer: ${q.options[q.correct]}</div>
+                                <div class="text-xs text-slate-300">${q.explanation}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = 'gameover';
+
+            const { isNewRecord, best } = saveHighScoreIfBeaten(score, completedQuestionsCount);
+
+            document.getElementById('questionModal').classList.add('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('mobileControls').classList.add('hidden');
+            document.getElementById('bossWarningBanner').classList.add('hidden');
+            document.getElementById('newRoundBanner').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+
+            document.getElementById('endScore').textContent = score.toLocaleString('en-US');
+            document.getElementById('endHighScore').textContent = best.score.toLocaleString('en-US');
+            document.getElementById('endCompletedCount').textContent = `${completedQuestionsCount}`;
+            document.getElementById('endMaxStreak').textContent = `${maxStreak}x`;
+
+            const newRecordBadge = document.getElementById('endNewRecordBadge');
+            if (isNewRecord || (score > 0 && score > sessionStartHighScore)) {
+                newRecordBadge.classList.remove('hidden');
+            } else {
+                newRecordBadge.classList.add('hidden');
+            }
+
+            renderMissedQuestionsOnEndScreen();
+        }
+
+        function openStudyGuide() {
+            renderStudyGuide(QUESTIONS_DB);
+            document.getElementById('studySearchInput').value = '';
+            document.getElementById('studyGuideModal').classList.remove('hidden');
+        }
+
+        function closeStudyGuide() {
+            document.getElementById('studyGuideModal').classList.add('hidden');
+        }
+
+        function filterStudyGuide() {
+            const term = document.getElementById('studySearchInput').value.toLowerCase().trim();
+            if (!term) {
+                renderStudyGuide(QUESTIONS_DB);
+                return;
+            }
+            const filtered = QUESTIONS_DB.filter(q =>
+                q.question.toLowerCase().includes(term) ||
+                q.options[q.correct].toLowerCase().includes(term) ||
+                q.explanation.toLowerCase().includes(term)
+            );
+            renderStudyGuide(filtered);
+        }
+
+        function renderStudyGuide(list) {
+            const container = document.getElementById('studyGuideList');
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center text-slate-400 py-8">No questions matched your search.</div>`;
+                return;
+            }
+            container.innerHTML = list.map(q => `
+                <div class="bg-slate-950/85 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-4 transition">
+                    <div class="flex items-start gap-3">
+                        <span class="font-arcade font-bold text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-2.5 py-1 rounded-lg shrink-0 mt-0.5">
+                            #${q.id}
+                        </span>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-white text-sm sm:text-base mb-1.5">${q.question}</h4>
+                            <div class="bg-emerald-950/60 border border-emerald-500/30 rounded-xl px-3 py-2 text-xs sm:text-sm text-emerald-300 font-semibold mb-2">
+                                ✓ ${q.options[q.correct]}
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                <span class="text-slate-400 font-bold">Explanation:</span> ${q.explanation}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateHUD() {
+            document.getElementById('hudScore').textContent = score.toLocaleString('en-US');
+            document.getElementById('hudStreak').textContent = `${streak}x`;
+            document.getElementById('hudProgress').textContent = `${completedQuestionsCount}`;
+            document.getElementById('hudRound').textContent = `${questionRound}`;
+
+            const best = loadHighScore();
+            document.getElementById('hudHighScore').textContent = Math.max(score, best.score).toLocaleString('en-US');
+
+            const livesContainer = document.getElementById('hudLives');
+            let heartsHtml = '';
+            for (let i = 0; i < maxLives; i++) {
+                if (i < lives) {
+                    heartsHtml += `<span class="text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]">🛡️</span>`;
+                } else {
+                    heartsHtml += `<span class="opacity-25 grayscale">🛡️</span>`;
+                }
+            }
+            livesContainer.innerHTML = heartsHtml;
+
+            const hudBossBar = document.getElementById('hudBossBar');
+            if (boss || isBossEncounter) {
+                hudBossBar.classList.remove('hidden');
+                updateBossCoresUI();
+            } else {
+                hudBossBar.classList.add('hidden');
+            }
+
+            const weaponBadge = document.getElementById('hudWeaponBadge');
+            if (tripleLaserTimer > 0) {
+                weaponBadge.textContent = "🔥 TRIPLE LASER ACTIVE";
+                weaponBadge.className = "mt-1 text-[10px] sm:text-[11px] font-bold text-amber-400 tracking-wider uppercase";
+                weaponBadge.classList.remove('hidden');
+            } else if (doubleLaserTimer > 0) {
+                weaponBadge.textContent = "⚡ DUAL LASER ACTIVE";
+                weaponBadge.className = "mt-1 text-[10px] sm:text-[11px] font-bold text-emerald-400 tracking-wider uppercase";
+                weaponBadge.classList.remove('hidden');
+            } else {
+                weaponBadge.classList.add('hidden');
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 11. GAME PHYSICS, CONTROLS & RENDERING (60 FPS LOOP)
+         * ============================================================================
+         */
+        function addFloatingText(x, y, text, color = '#ffffff') {
+            floatingTexts.push({ x, y, text, color, life: 1.3 });
+        }
+
+        function createExplosion(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 190 + 40;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: Math.random() * 3.5 + 1.5,
+                    color,
+                    life: Math.random() * 0.5 + 0.25,
+                    maxLife: 0.75
+                });
+            }
+        }
+
+        function firePlayerLaser() {
+            if (player.shootCooldown > 0) return;
+            sound.playLaser();
+            player.shootCooldown = tripleLaserTimer > 0 ? 0.16 : (doubleLaserTimer > 0 ? 0.18 : 0.24);
+
+            if (tripleLaserTimer > 0) {
+                bullets.push({ x: player.x, y: player.y - 26, vx: 0, vy: -760, color: '#facc15' });
+                bullets.push({ x: player.x - 16, y: player.y - 18, vx: -65, vy: -740, color: '#34d399' });
+                bullets.push({ x: player.x + 16, y: player.y - 18, vx: 65, vy: -740, color: '#34d399' });
+            } else if (doubleLaserTimer > 0) {
+                bullets.push({ x: player.x - 14, y: player.y - 20, vx: 0, vy: -720, color: '#34d399' });
+                bullets.push({ x: player.x + 14, y: player.y - 20, vx: 0, vy: -720, color: '#34d399' });
+            } else {
+                bullets.push({ x: player.x, y: player.y - 24, vx: 0, vy: -680, color: '#38bdf8' });
+            }
+        }
+
+        function updateGame(dt) {
+            for (let s of stars) {
+                s.y += s.speed * dt;
+                if (s.y > height) {
+                    s.y = -5;
+                    s.x = Math.random() * width;
+                }
+            }
+
+            if (gameState !== 'playing') return;
+
+            const diff = DIFFICULTIES[selectedDifficultyKey];
+            timeSinceLastQuestion += dt;
+
+            if (tripleLaserTimer > 0) {
+                tripleLaserTimer -= dt;
+                if (tripleLaserTimer <= 0) {
+                    tripleLaserTimer = 0;
+                    updateHUD();
+                }
+            }
+            if (doubleLaserTimer > 0) {
+                doubleLaserTimer -= dt;
+                if (doubleLaserTimer <= 0) {
+                    doubleLaserTimer = 0;
+                    updateHUD();
+                }
+            }
+
+            if (player.invulnerable > 0) player.invulnerable -= dt;
+            if (player.shootCooldown > 0) player.shootCooldown -= dt;
+            if (bossHitFlash > 0) bossHitFlash -= dt;
+
+            if (keys.left) player.x -= player.speed * dt;
+            if (keys.right) player.x += player.speed * dt;
+
+            if (isPointerDown && pointerX !== null) {
+                const diffX = pointerX - player.x;
+                player.x += diffX * Math.min(1, dt * 14);
+                firePlayerLaser();
+            }
+
+            if (keys.fire) {
+                firePlayerLaser();
+            }
+
+            player.x = Math.max(32, Math.min(width - 32, player.x));
+
+            // Update Grammar Boss if active
+            if (boss) {
+                boss.pulse += dt * 5;
+                if (boss.y < boss.targetY) {
+                    boss.y += 95 * dt;
+                } else {
+                    boss.x += boss.vx * dt;
+                    const margin = boss.w / 2 + 20;
+                    if (boss.x > width - margin) {
+                        boss.x = width - margin;
+                        boss.vx = -Math.abs(boss.vx);
+                    } else if (boss.x < margin) {
+                        boss.x = margin;
+                        boss.vx = Math.abs(boss.vx);
+                    }
+                }
+
+                boss.shootTimer -= dt;
+                if (boss.shootTimer <= 0 && boss.y >= boss.targetY - 10) {
+                    boss.shootTimer = 1.65 * diff.enemyFireRateMult;
+                    const spd = diff.enemyBulletSpeed * 1.1;
+                    enemyBullets.push({ x: boss.x - 45, y: boss.y + 32, vx: -40, vy: spd });
+                    enemyBullets.push({ x: boss.x, y: boss.y + 38, vx: 0, vy: spd * 1.08 });
+                    enemyBullets.push({ x: boss.x + 45, y: boss.y + 32, vx: 40, vy: spd });
+                }
+            }
+
+            // Update Player Bullets
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += (b.vx || 0) * dt;
+                b.y += b.vy * dt;
+                if (b.y < -20) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                // Hit Grammar Boss?
+                if (boss && Math.abs(b.x - boss.x) < boss.w / 2 + 6 && Math.abs(b.y - boss.y) < boss.h / 2 + 6) {
+                    bullets.splice(i, 1);
+                    boss.shieldHp--;
+                    bossHitFlash = 0.12;
+                    sound.playExplosion(false);
+                    createExplosion(b.x, b.y, '#f43f5e', 12);
+
+                    if (boss.shieldHp <= 0) {
+                        createExplosion(boss.x, boss.y, '#facc15', 35);
+                        addFloatingText(boss.x, boss.y + 45, "SHIELD BROKEN! DEFEAT THE BOSS!", "#facc15");
+                        triggerNextQuestion();
+                        return;
+                    } else {
+                        addFloatingText(b.x, b.y - 10, `SHIELD: ${boss.shieldHp}/${boss.maxShieldHp}`, "#fb7185");
+                    }
+                    continue;
+                }
+
+                // Hit Knowledge Capsule (UFO)?
+                if (ufo && Math.abs(b.x - ufo.x) < ufo.w / 2 + 8 && Math.abs(b.y - ufo.y) < ufo.h / 2 + 8) {
+                    bullets.splice(i, 1);
+                    createExplosion(ufo.x, ufo.y, '#facc15', 30);
+                    score += Math.round(250 * diff.scoreMult);
+                    saveHighScoreIfBeaten(score, completedQuestionsCount);
+                    updateHUD();
+                    triggerNextQuestion();
+                    return;
+                }
+
+                // Hit Regular Enemies?
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    if (Math.abs(b.x - e.x) < e.w / 2 + 6 && Math.abs(b.y - e.y) < e.h / 2 + 6) {
+                        bullets.splice(i, 1);
+                        enemies.splice(j, 1);
+                        sound.playExplosion(false);
+                        createExplosion(e.x, e.y, e.type === 'scout' ? '#f43f5e' : '#a855f7', 16);
+                        const pts = Math.round(100 * diff.scoreMult);
+                        score += pts;
+                        enemiesDefeatedSinceQuestion++;
+                        saveHighScoreIfBeaten(score, completedQuestionsCount);
+                        updateHUD();
+                        addFloatingText(e.x, e.y, `+${pts}`, "#38bdf8");
+                        break;
+                    }
+                }
+            }
+
+            // Update Knowledge Capsule (UFO)
+            if (ufo) {
+                ufo.x += ufo.vx * dt;
+                ufo.pulse += dt * 6;
+                if ((ufo.vx > 0 && ufo.x > width + 70) || (ufo.vx < 0 && ufo.x < -70)) {
+                    ufo = null;
+                    timeSinceLastQuestion = 6;
+                }
+            } else if (!boss && enemiesDefeatedSinceQuestion >= KILLS_FOR_CAPSULE && timeSinceLastQuestion > 12) {
+                spawnKnowledgeUFO();
+            }
+
+            // Update Regular Enemies
+            const time = performance.now() / 1000;
+            for (let e of enemies) {
+                e.x = e.baseX + Math.sin(time * 1.8 * diff.enemySpeedMult + e.phase) * 28;
+                e.y += (10 + waveNumber * 2) * diff.enemySpeedMult * dt;
+
+                e.shootTimer -= dt;
+                if (e.shootTimer <= 0) {
+                    e.shootTimer = (Math.random() * 4.5 + 2.5) * diff.enemyFireRateMult;
+                    enemyBullets.push({ x: e.x, y: e.y + 18, vx: 0, vy: diff.enemyBulletSpeed + waveNumber * 12 });
+                }
+
+                if (e.y > height - 60) {
+                    e.y = 85;
+                }
+            }
+
+            // Update Enemy Bullets
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                const eb = enemyBullets[i];
+                eb.x += (eb.vx || 0) * dt;
+                eb.y += eb.vy * dt;
+                if (eb.y > height + 20 || eb.x < -20 || eb.x > width + 20) {
+                    enemyBullets.splice(i, 1);
+                    continue;
+                }
+
+                if (player.invulnerable <= 0 && Math.abs(eb.x - player.x) < 22 && Math.abs(eb.y - player.y) < 22) {
+                    enemyBullets.splice(i, 1);
+                    sound.playExplosion(true);
+                    createExplosion(player.x, player.y, '#fb7185', 25);
+                    lives--;
+                    streak = 0;
+                    player.invulnerable = 2.0;
+                    updateHUD();
+                    addFloatingText(player.x, player.y - 30, "SHIELD HIT!", "#fb7185");
+
+                    if (lives <= 0) {
+                        triggerGameOver();
+                        return;
+                    }
+                }
+            }
+
+            // Update Particles & Floating Texts
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 35 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (!boss && enemies.length === 0) {
+                waveNumber++;
+                spawnWave();
+                if (!boss && enemiesDefeatedSinceQuestion >= KILLS_FOR_CAPSULE) {
+                    spawnKnowledgeUFO();
+                }
+            }
+        }
+
+        function drawGame() {
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, '#040711');
+            bgGrad.addColorStop(1, '#0b132b');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            for (let s of stars) {
+                ctx.globalAlpha = s.alpha;
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            if (gameState === 'menu') return;
+
+            // Draw GRAMMAR BOSS if active
+            if (boss) {
+                ctx.save();
+                ctx.translate(boss.x, boss.y);
+
+                const hw = boss.w / 2;
+                const hh = boss.h / 2;
+
+                ctx.shadowColor = bossHitFlash > 0 ? '#ffffff' : '#f43f5e';
+                ctx.shadowBlur = bossHitFlash > 0 ? 30 : 20;
+
+                ctx.fillStyle = bossHitFlash > 0 ? '#fecdd3' : '#881337';
+                ctx.beginPath();
+                ctx.moveTo(0, -hh);
+                ctx.lineTo(hw * 0.7, -hh * 0.6);
+                ctx.lineTo(hw, 0);
+                ctx.lineTo(hw * 0.8, hh);
+                ctx.lineTo(-hw * 0.8, hh);
+                ctx.lineTo(-hw, 0);
+                ctx.lineTo(-hw * 0.7, -hh * 0.6);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#e11d48';
+                ctx.fillRect(-hw * 0.65, -hh * 0.3, hw * 1.3, hh * 0.85);
+
+                const coreOffsets = [-hw * 0.42, 0, hw * 0.42];
+                coreOffsets.forEach((ox, idx) => {
+                    ctx.beginPath();
+                    ctx.arc(ox, 4, 11, 0, Math.PI * 2);
+                    if (idx < bossHp) {
+                        ctx.fillStyle = '#facc15';
+                        ctx.shadowColor = '#facc15';
+                        ctx.shadowBlur = 12;
+                    } else {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.shadowBlur = 0;
+                    }
+                    ctx.fill();
+                });
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 11px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`SHOOT TO OPEN SHIELD (${boss.shieldHp}/${boss.maxShieldHp})`, 0, hh + 18);
+
+                ctx.restore();
+            }
+
+            // Draw Knowledge Capsule (UFO)
+            if (ufo) {
+                ctx.save();
+                ctx.translate(ufo.x, ufo.y);
+                const glow = Math.sin(ufo.pulse) * 6 + 14;
+                ctx.shadowColor = '#facc15';
+                ctx.shadowBlur = glow;
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(0, -6, 16, Math.PI, 0);
+                ctx.fill();
+
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.ellipse(0, 2, 32, 11, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 12px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('? VERB ?', 0, 2);
+                ctx.restore();
+            }
+
+            // Draw Enemies
+            for (let e of enemies) {
+                ctx.save();
+                ctx.translate(e.x, e.y);
+                ctx.shadowColor = e.type === 'scout' ? '#f43f5e' : '#a855f7';
+                ctx.shadowBlur = 10;
+
+                ctx.fillStyle = e.type === 'scout' ? '#f43f5e' : '#9333ea';
+                ctx.beginPath();
+                ctx.moveTo(0, 16);
+                ctx.lineTo(20, -6);
+                ctx.lineTo(10, -16);
+                ctx.lineTo(-10, -16);
+                ctx.lineTo(-20, -6);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(-9, -4, 5, 5);
+                ctx.fillRect(4, -4, 5, 5);
+                ctx.restore();
+            }
+
+            // Draw Player Bullets
+            for (let b of bullets) {
+                ctx.save();
+                ctx.shadowColor = b.color;
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = b.color;
+                ctx.fillRect(b.x - 2.5, b.y - 12, 5, 22);
+                ctx.restore();
+            }
+
+            // Draw Enemy Bullets
+            for (let eb of enemyBullets) {
+                ctx.save();
+                ctx.shadowColor = '#fb7185';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = '#fb7185';
+                ctx.beginPath();
+                ctx.arc(eb.x, eb.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Draw Player Ship
+            if (player.invulnerable <= 0 || Math.floor(performance.now() / 90) % 2 === 0) {
+                ctx.save();
+                ctx.translate(player.x, player.y);
+
+                ctx.strokeStyle = tripleLaserTimer > 0 ? 'rgba(250, 204, 21, 0.55)' : (doubleLaserTimer > 0 ? 'rgba(52, 211, 153, 0.5)' : 'rgba(56, 189, 248, 0.35)');
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 2, 32, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = Math.random() > 0.5 ? '#f59e0b' : '#38bdf8';
+                ctx.beginPath();
+                ctx.moveTo(-8, 22);
+                ctx.lineTo(0, 34 + Math.random() * 8);
+                ctx.lineTo(8, 22);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 14;
+                ctx.fillStyle = '#0284c7';
+                ctx.beginPath();
+                ctx.moveTo(0, -26);
+                ctx.lineTo(24, 20);
+                ctx.lineTo(0, 12);
+                ctx.lineTo(-24, 20);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.moveTo(0, -10);
+                ctx.lineTo(6, 6);
+                ctx.lineTo(-6, 6);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // Draw Particles
+            for (let p of particles) {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Draw Floating Score Texts
+            for (let ft of floatingTexts) {
+                ctx.globalAlpha = Math.min(1, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.font = '800 14px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // Main Game Loop
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+            lastTime = timestamp;
+
+            updateGame(dt);
+            drawGame();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * ============================================================================
+         * 12. EVENT LISTENERS (KEYBOARD, MOUSE & TOUCH)
+         * ============================================================================
+         */
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                if (gameState === 'playing') {
+                    e.preventDefault();
+                    keys.fire = true;
+                }
+            }
+
+            if (gameState === 'question' && !questionAnswered) {
+                if (e.key === '1') submitAnswer(0);
+                if (e.key === '2') submitAnswer(1);
+                if (e.key === '3') submitAnswer(2);
+                if (e.key === '4') submitAnswer(3);
+            } else if (gameState === 'question' && questionAnswered && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                closeQuestionAndResume();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.fire = false;
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (gameState !== 'playing') return;
+            isPointerDown = true;
+            pointerX = e.clientX;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isPointerDown && gameState === 'playing') {
+                pointerX = e.clientX;
+            }
+        });
+        window.addEventListener('mouseup', () => {
+            isPointerDown = false;
+            pointerX = null;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState !== 'playing') return;
+            isPointerDown = true;
+            pointerX = e.touches[0].clientX;
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+            if (gameState === 'playing' && e.touches.length > 0) {
+                pointerX = e.touches[0].clientX;
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchend', () => {
+            isPointerDown = false;
+            pointerX = null;
+        });
+
+        const btnLeft = document.getElementById('btnTouchLeft');
+        const btnRight = document.getElementById('btnTouchRight');
+        const btnFire = document.getElementById('btnTouchFire');
+
+        btnLeft.addEventListener('touchstart', (e) => { e.preventDefault(); keys.left = true; });
+        btnLeft.addEventListener('touchend', () => { keys.left = false; });
+        btnRight.addEventListener('touchstart', (e) => { e.preventDefault(); keys.right = true; });
+        btnRight.addEventListener('touchend', () => { keys.right = false; });
+        btnFire.addEventListener('touchstart', (e) => { e.preventDefault(); keys.fire = true; });
+        btnFire.addEventListener('touchend', () => { keys.fire = false; });
+
+        window.onload = function () {
+            resizeCanvas();
+            initStars();
+            updateHighScoreDisplays();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
